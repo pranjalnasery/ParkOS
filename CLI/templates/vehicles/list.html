@@ -1,0 +1,122 @@
+{% extends "layout.html" %} {% block title %}Vehicles{% endblock %} {% block
+page_title %}Registered Vehicles{% endblock %} {% block content %}
+
+<div
+  style="
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  "
+>
+  <form method="GET" style="display: flex; gap: 8px">
+    <div class="search-wrap">
+      <i class="bi bi-search"></i>
+      <input
+        type="text"
+        name="q"
+        value="{{ search }}"
+        class="form-control"
+        placeholder="Search plate or owner…"
+        style="width: 240px"
+      />
+    </div>
+    <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+    {% if search %}<a
+      href="{{ url_for('vehicles.list_vehicles') }}"
+      class="btn btn-ghost btn-sm"
+      >Clear</a
+    >{% endif %}
+  </form>
+  <a
+    href="{{ url_for('vehicles.add_vehicle') }}"
+    class="btn btn-primary btn-sm"
+  >
+    <i class="bi bi-plus-lg"></i> Add Vehicle
+  </a>
+</div>
+
+<div class="data-table-wrap">
+  <div class="data-table-header">
+    <h2>
+      <i class="bi bi-car-front-fill" style="color: var(--accent)"></i>
+      &nbsp;Fleet
+      <span
+        style="
+          font-size: 12px;
+          color: var(--text-muted);
+          font-weight: 400;
+          margin-left: 8px;
+        "
+        >{{ vehicles | length }} vehicle{{ 's' if vehicles | length != 1
+        }}</span
+      >
+    </h2>
+  </div>
+
+  {% if vehicles %}
+  <table>
+    <thead>
+      <tr>
+        <th>Plate</th>
+        <th>Type</th>
+        <th>Owner</th>
+        <th>Phone</th>
+        <th>Registered</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in vehicles %}
+      <tr>
+        <td><span class="plate">{{ v.plate_number }}</span></td>
+        <td>
+          <span class="type-badge {{ v.vehicle_type | lower }}">
+            {% if v.vehicle_type == 'Car' %}<i class="bi bi-car-front"></i> {%
+            elif v.vehicle_type == 'Bike' %}<i class="bi bi-bicycle"></i> {%
+            else %}<i class="bi bi-truck"></i>{% endif %} {{ v.vehicle_type }}
+          </span>
+        </td>
+        <td>{{ v.owner_name }}</td>
+        <td
+          style="
+            font-family: var(--mono);
+            font-size: 12.5px;
+            color: var(--text-muted);
+          "
+        >
+          {{ v.phone_number }}
+        </td>
+        <td style="color: var(--text-muted); font-size: 12px">
+          {{ v.created_at[:10] if v.created_at else '—' }}
+        </td>
+        <td>
+          <form
+            method="POST"
+            action="{{ url_for('vehicles.delete_vehicle', vehicle_id=v.vehicle_id) }}"
+            style="display: inline"
+            onsubmit="return confirm('Remove vehicle {{ v.plate_number }}?')"
+          >
+            <button type="submit" class="btn btn-danger btn-sm">
+              <i class="bi bi-trash3"></i>
+            </button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-car-front"></i>
+    <p>
+      {% if search %}No vehicles match "{{ search }}".{% else %}No vehicles
+      registered yet.{% endif %}
+      <a href="{{ url_for('vehicles.add_vehicle') }}">Add one →</a>
+    </p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

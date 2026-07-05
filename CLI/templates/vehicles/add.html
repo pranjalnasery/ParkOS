@@ -1,0 +1,78 @@
+{% extends "layout.html" %} {% block title %}Add Vehicle{% endblock %} {% block
+page_title %}Register a Vehicle{% endblock %} {% block content %}
+<div style="max-width: 500px">
+  <div class="card">
+    <div style="margin-bottom: 20px">
+      <h2 style="font-size: 16px; font-weight: 700; color: var(--text)">
+        Vehicle Details
+      </h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px">
+        All fields are required. Plate numbers must be unique per account.
+      </p>
+    </div>
+
+    <form method="POST" action="{{ url_for('vehicles.add_vehicle') }}">
+      <div class="form-group">
+        <label class="form-label">Plate Number</label>
+        <input
+          type="text"
+          name="plate_number"
+          class="form-control"
+          placeholder="e.g. MP09AB1234"
+          maxlength="15"
+          required
+          autocomplete="off"
+          style="text-transform: uppercase; font-family: var(--mono)"
+        />
+        <p style="font-size: 11.5px; color: var(--text-muted); margin-top: 5px">
+          Alphanumeric only, 2–15 characters. Stored in uppercase.
+        </p>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Vehicle Type</label>
+        <select name="vehicle_type" class="form-control" required>
+          <option value="">— Select type —</option>
+          <option value="Car">🚗 Car &nbsp;(₹20/hr)</option>
+          <option value="Bike">🏍️ Bike &nbsp;(₹10/hr)</option>
+          <option value="Truck">🚛 Truck &nbsp;(₹30/hr)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Owner Name</label>
+        <input
+          type="text"
+          name="owner_name"
+          class="form-control"
+          placeholder="Full name"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        <input
+          type="text"
+          name="phone_number"
+          class="form-control"
+          placeholder="10-digit mobile number"
+          pattern="[0-9]{10}"
+          maxlength="10"
+          required
+          style="font-family: var(--mono)"
+        />
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 4px">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-plus-circle-fill"></i> Register Vehicle
+        </button>
+        <a href="{{ url_for('vehicles.list_vehicles') }}" class="btn btn-ghost"
+          >Cancel</a
+        >
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

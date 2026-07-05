@@ -1,0 +1,140 @@
+{% extends "layout.html" %} {% block title %}Park Vehicle{% endblock %} {% block
+page_title %}Park a Vehicle{% endblock %} {% block content %}
+<div style="max-width: 540px">
+  <div class="card">
+    <div style="margin-bottom: 20px">
+      <h2 style="font-size: 16px; font-weight: 700; color: var(--text)">
+        Assign a Parking Slot
+      </h2>
+      <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px">
+        Slots are filtered by vehicle type automatically.
+      </p>
+    </div>
+
+    {% if not vehicles %}
+    <div class="empty-state" style="padding: 32px 0">
+      <i class="bi bi-car-front"></i>
+      <p>
+        No vehicles available to park.
+        <a href="{{ url_for('vehicles.add_vehicle') }}"
+          >Register a vehicle first →</a
+        >
+      </p>
+    </div>
+    {% else %}
+
+    <form method="POST" action="{{ url_for('parking.park_vehicle') }}">
+      <div class="form-group">
+        <label class="form-label">Select Vehicle</label>
+        <select
+          name="vehicle_id"
+          id="vehicleSelect"
+          class="form-control"
+          required
+        >
+          <option value="">— Choose a vehicle —</option>
+          {% for v in vehicles %}
+          <option value="{{ v.vehicle_id }}" data-type="{{ v.vehicle_type }}">
+            {{ v.plate_number }} · {{ v.vehicle_type }} · {{ v.owner_name }}
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Available Slot</label>
+        <select name="slot_id" id="slotSelect" class="form-control" required>
+          <option value="">— Select a vehicle first —</option>
+          {% for s in slots %}
+          <option
+            value="{{ s.slot_id }}"
+            data-type="{{ s.slot_type }}"
+            style="display: none"
+          >
+            {{ s.slot_label }} ({{ s.slot_type }})
+          </option>
+          {% endfor %}
+        </select>
+        <p
+          id="noSlotMsg"
+          style="
+            font-size: 12px;
+            color: var(--danger);
+            margin-top: 6px;
+            display: none;
+          "
+        >
+          No slots available for this vehicle type.
+        </p>
+      </div>
+
+      <div
+        id="rateInfo"
+        style="
+          display: none;
+          background: var(--surface-2);
+          border: 1px solid var(--border);
+          border-radius: 8px;
+          padding: 12px 14px;
+          margin-bottom: 18px;
+          font-size: 13px;
+        "
+      >
+        <span style="color: var(--text-muted)">Hourly rate:</span>
+        <span
+          id="rateValue"
+          style="color: var(--warning); font-weight: 700; margin-left: 6px"
+        ></span>
+        <span
+          style="color: var(--text-muted); font-size: 12px; margin-left: 4px"
+          >(min. 1 hour charged)</span
+        >
+      </div>
+
+      <button
+        type="submit"
+        class="btn btn-success"
+        style="width: 100%; justify-content: center"
+      >
+        <i class="bi bi-p-square-fill"></i> Confirm Parking
+      </button>
+    </form>
+
+    {% endif %}
+  </div>
+</div>
+
+<script>
+  const RATES = { Car: 20, Bike: 10, Truck: 30 };
+
+  document
+    .getElementById("vehicleSelect")
+    ?.addEventListener("change", function () {
+      const vtype = this.options[this.selectedIndex]?.dataset.type;
+      const slotSel = document.getElementById("slotSelect");
+      const noMsg = document.getElementById("noSlotMsg");
+      const rateBox = document.getElementById("rateInfo");
+
+      // Reset
+      slotSel.value = "";
+      let available = 0;
+
+      Array.from(slotSel.options).forEach((opt) => {
+        if (!opt.value) return;
+        const show = opt.dataset.type === vtype;
+        opt.style.display = show ? "" : "none";
+        if (show) available++;
+      });
+
+      if (vtype) {
+        noMsg.style.display = available === 0 ? "" : "none";
+        rateBox.style.display = "";
+        document.getElementById("rateValue").textContent =
+          "₹" + (RATES[vtype] || 20) + "/hr";
+      } else {
+        noMsg.style.display = "none";
+        rateBox.style.display = "none";
+      }
+    });
+</script>
+{% endblock %}

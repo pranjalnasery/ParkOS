@@ -1,0 +1,229 @@
+{% extends "layout.html" %} {% block title %}Dashboard{% endblock %} {% block
+page_title %}Dashboard{% endblock %} {% block content %}
+
+<!-- ── KPI Cards ──────────────────────────────────────────────────────────── -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-icon blue"><i class="bi bi-p-square-fill"></i></div>
+    <div class="card-title">Total Slots</div>
+    <div class="card-value accent">{{ total_slots }}</div>
+    <div class="card-sub">Across all types</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon red"><i class="bi bi-sign-stop-fill"></i></div>
+    <div class="card-title">Occupied</div>
+    <div class="card-value" style="color: var(--danger)">
+      {{ occupied_slots }}
+    </div>
+    <div class="card-sub">
+      {{ ((occupied_slots / total_slots) * 100) | round(0) | int }}% utilization
+    </div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon green"><i class="bi bi-check-circle-fill"></i></div>
+    <div class="card-title">Available</div>
+    <div class="card-value success">{{ free_slots }}</div>
+    <div class="card-sub">Ready for parking</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-icon yellow"><i class="bi bi-currency-rupee"></i></div>
+    <div class="card-title">Total Revenue</div>
+    <div class="card-value" style="color: var(--warning)">
+      ₹{{ total_revenue }}
+    </div>
+    <div class="card-sub">{{ total_exits }} completed sessions</div>
+  </div>
+</div>
+
+<!-- ── Charts ─────────────────────────────────────────────────────────────── -->
+<div class="charts-grid">
+  <div class="chart-card">
+    <h3>
+      <i class="bi bi-bar-chart-fill" style="color: var(--accent)"></i>
+      &nbsp;Revenue — Last 7 Days
+    </h3>
+    <div class="chart-wrap">
+      <canvas id="revenueChart"></canvas>
+    </div>
+  </div>
+  <div class="chart-card">
+    <h3>
+      <i class="bi bi-pie-chart-fill" style="color: var(--warning)"></i>
+      &nbsp;Sessions by Type
+    </h3>
+    <div class="chart-wrap">
+      <canvas id="typeChart"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── Currently Parked ───────────────────────────────────────────────────── -->
+<div class="data-table-wrap">
+  <div class="data-table-header">
+    <h2>
+      <i class="bi bi-car-front-fill" style="color: var(--accent)"></i>
+      &nbsp;Currently Parked
+    </h2>
+    <a
+      href="{{ url_for('parking.park_vehicle') }}"
+      class="btn btn-primary btn-sm"
+    >
+      <i class="bi bi-plus-lg"></i> Park Vehicle
+    </a>
+  </div>
+
+  {% if parked %}
+  <table>
+    <thead>
+      <tr>
+        <th>Plate</th>
+        <th>Type</th>
+        <th>Slot</th>
+        <th>Entry Time</th>
+        <th>Duration</th>
+        <th>Est. Fee</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in parked %}
+      <tr>
+        <td><span class="plate">{{ r.plate_number }}</span></td>
+        <td>
+          <span class="type-badge {{ r.vehicle_type | lower }}">
+            {% if r.vehicle_type == 'Car' %}<i class="bi bi-car-front"></i> {%
+            elif r.vehicle_type == 'Bike' %}<i class="bi bi-bicycle"></i> {%
+            else %}<i class="bi bi-truck"></i>{% endif %} {{ r.vehicle_type }}
+          </span>
+        </td>
+        <td>
+          <span class="mono" style="color: var(--accent)"
+            >{{ r.slot_label }}</span
+          >
+        </td>
+        <td style="color: var(--text-muted); font-size: 12.5px">
+          {{ r.entry_time }}
+        </td>
+        <td
+          class="duration-cell"
+          data-entry="{{ r.entry_time }}"
+          style="color: var(--text-muted); font-size: 12.5px"
+        >
+          —
+        </td>
+        <td
+          class="fee-cell"
+          data-entry="{{ r.entry_time }}"
+          data-type="{{ r.vehicle_type }}"
+          style="color: var(--warning); font-weight: 600; font-size: 13px"
+        >
+          —
+        </td>
+        <td>
+          <a
+            href="{{ url_for('parking.exit_vehicle', record_id=r.record_id) }}"
+            class="btn btn-danger btn-sm"
+            onclick="return confirm('Exit vehicle {{ r.plate_number }}?')"
+          >
+            <i class="bi bi-box-arrow-right"></i> Exit
+          </a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-p-square"></i>
+    <p>
+      No vehicles currently parked.
+      <a href="{{ url_for('parking.park_vehicle') }}">Park one now →</a>
+    </p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %} {% block extra_head %}
+<script>
+  // Pass server data to JS safely
+  const REVENUE_DATA = {{ revenue_trend | tojson }};
+  const TYPE_DATA    = {{ type_breakdown | tojson }};
+  const RATES = { Car: 20, Bike: 10, Truck: 30 };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    // ── Revenue bar chart ──────────────────────────────────────────────────────
+    const labels  = REVENUE_DATA.map(d => d.day ? d.day.slice(5) : d[0]);   // MM-DD
+    const revenue = REVENUE_DATA.map(d => d.revenue ?? d[1]);
+
+    new Chart(document.getElementById('revenueChart'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Revenue (₹)',
+          data: revenue,
+          backgroundColor: 'rgba(79,142,247,0.25)',
+          borderColor:     'rgba(79,142,247,0.9)',
+          borderWidth: 2,
+          borderRadius: 5,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#7a8199' } },
+          y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#7a8199', callback: v => '₹' + v } }
+        }
+      }
+    });
+
+    // ── Vehicle-type doughnut chart ────────────────────────────────────────────
+    const typeLabels = TYPE_DATA.map(d => d.vehicle_type ?? d[0]);
+    const typeCounts = TYPE_DATA.map(d => d.cnt ?? d[1]);
+    const COLORS = { Car: '#4f8ef7', Bike: '#34d17a', Truck: '#f5a623' };
+
+    new Chart(document.getElementById('typeChart'), {
+      type: 'doughnut',
+      data: {
+        labels: typeLabels,
+        datasets: [{
+          data: typeCounts,
+          backgroundColor: typeLabels.map(l => COLORS[l] || '#7a8199') ,
+          borderWidth: 0,
+          hoverOffset: 6,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { color: '#7a8199', padding: 16, font: { size: 12 } }
+          }
+        },
+        cutout: '65%'
+      }
+    });
+
+    // ── Live duration + estimated fee ─────────────────────────────────────────
+    function updateLive() {
+      const now = Date.now();
+      document.querySelectorAll('.duration-cell').forEach(cell => {
+        const entry = new Date(cell.dataset.entry);
+        const mins  = Math.floor((now - entry) / 60000);
+        const hrs   = Math.floor(mins / 60);
+        cell.textContent = hrs > 0 ? `${hrs}h ${mins % 60}m` : `${mins}m`;
+      });
+      document.querySelectorAll('.fee-cell').forEach(cell => {
+        const entry = new Date(cell.dataset.entry);
+        const hours = Math.max((now - entry) / 3600000, 1);
+        const rate  = RATES[cell.dataset.type] || 20;
+        cell.textContent = '₹' + (hours * rate).toFixed(2);
+      });
+    }
+    updateLive();
+    setInterval(updateLive, 30000);
+  });
+</script>
+{% endblock %}

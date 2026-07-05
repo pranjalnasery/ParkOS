@@ -1,0 +1,122 @@
+{% extends "layout.html" %} {% block title %}Revenue Report{% endblock %} {%
+block page_title %}Revenue Report{% endblock %} {% block content %}
+
+<!-- ── Summary bar ──────────────────────────────────────────────────────────── -->
+<div
+  style="
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  "
+>
+  <div>
+    <p style="font-size: 13px; color: var(--text-muted)">
+      {{ records | length }} completed session{{ 's' if records | length != 1 }}
+      {% if search %} matching
+      <strong style="color: var(--text)">"{{ search }}"</strong>{% endif %}
+    </p>
+  </div>
+  <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+    <form method="GET" style="display: flex; gap: 8px">
+      <div class="search-wrap">
+        <i class="bi bi-search"></i>
+        <input
+          type="text"
+          name="q"
+          value="{{ search }}"
+          class="form-control"
+          placeholder="Search plate or type…"
+          style="width: 220px"
+        />
+      </div>
+      <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+      {% if search %}
+      <a href="{{ url_for('parking.revenue') }}" class="btn btn-ghost btn-sm"
+        >Clear</a
+      >
+      {% endif %}
+    </form>
+  </div>
+</div>
+
+<!-- ── Table ──────────────────────────────────────────────────────────────── -->
+<div class="data-table-wrap">
+  <div class="data-table-header">
+    <h2>
+      <i class="bi bi-receipt" style="color: var(--warning)"></i> &nbsp;Parking
+      Records
+    </h2>
+    <span style="font-size: 13px; color: var(--text-muted)">
+      Total:
+      <strong style="color: var(--warning); font-size: 15px"
+        >₹{{ total_revenue }}</strong
+      >
+    </span>
+  </div>
+
+  {% if records %}
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Plate</th>
+        <th>Type</th>
+        <th>Slot</th>
+        <th>Entry</th>
+        <th>Exit</th>
+        <th>Duration</th>
+        <th>Fee</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in records %} {% set entry_dt = r.entry_time %} {% set exit_dt =
+      r.exit_time %}
+      <tr>
+        <td style="color: var(--text-muted); font-size: 12px">
+          {{ loop.index }}
+        </td>
+        <td><span class="plate">{{ r.plate_number }}</span></td>
+        <td>
+          <span class="type-badge {{ r.vehicle_type | lower }}">
+            {% if r.vehicle_type == 'Car' %}<i class="bi bi-car-front"></i> {%
+            elif r.vehicle_type == 'Bike' %}<i class="bi bi-bicycle"></i> {%
+            else %}<i class="bi bi-truck"></i>{% endif %} {{ r.vehicle_type }}
+          </span>
+        </td>
+        <td>
+          <span class="mono" style="color: var(--accent)"
+            >{{ r.slot_label }}</span
+          >
+        </td>
+        <td style="color: var(--text-muted); font-size: 12px">
+          {{ r.entry_time }}
+        </td>
+        <td style="color: var(--text-muted); font-size: 12px">
+          {{ r.exit_time }}
+        </td>
+        <td style="color: var(--text-muted); font-size: 12px">
+          {# Compute duration display server-side isn't available here; show
+          basic diff #} —
+        </td>
+        <td style="color: var(--warning); font-weight: 700">
+          ₹{{ r.total_fee }}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">
+    <i class="bi bi-receipt"></i>
+    <p>
+      No completed sessions yet. {% if search %}Try a different search.{% else
+      %}Revenue will appear after vehicles exit.{% endif %}
+    </p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

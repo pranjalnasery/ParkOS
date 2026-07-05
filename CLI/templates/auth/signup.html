@@ -1,0 +1,98 @@
+{% extends "layout.html" %} {% block auth_content %}
+<div class="auth-layout">
+  <div class="auth-box" style="max-width: 460px">
+    <div class="auth-brand">
+      <div class="logo">Park<span>OS</span></div>
+      <p>Smart Parking Management System</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %} {% if
+    messages %}
+    <div class="flash-list" style="margin-bottom: 16px">
+      {% for category, msg in messages %}
+      <div
+        class="flash-item {{ 'error' if category == 'error' else category }}"
+      >
+        <i class="bi bi-exclamation-circle-fill"></i> {{ msg }}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %} {% endwith %}
+
+    <div class="auth-card">
+      <h2>Create account</h2>
+      <p class="subtitle">Set up your parking operator account.</p>
+
+      <form method="POST" action="{{ url_for('auth.signup') }}">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+          <div class="form-group mb-0">
+            <label class="form-label">First Name</label>
+            <input
+              type="text"
+              name="first_name"
+              class="form-control"
+              placeholder="Aarav"
+              required
+            />
+          </div>
+          <div class="form-group mb-0">
+            <label class="form-label">Last Name</label>
+            <input
+              type="text"
+              name="last_name"
+              class="form-control"
+              placeholder="Sharma"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 14px">
+          <label class="form-label">Email</label>
+          <input
+            type="email"
+            name="email"
+            class="form-control"
+            placeholder="you@example.com"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Username</label>
+          <input
+            type="text"
+            name="username"
+            class="form-control"
+            placeholder="aarav_sharma"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input
+            type="password"
+            name="password"
+            class="form-control"
+            placeholder="Min. 8 characters"
+            minlength="8"
+            required
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          style="width: 100%; justify-content: center; margin-top: 4px"
+        >
+          <i class="bi bi-person-plus-fill"></i> Create Account
+        </button>
+      </form>
+    </div>
+
+    <div class="auth-footer">
+      Already have an account?
+      <a href="{{ url_for('auth.login') }}" style="font-weight: 600">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
